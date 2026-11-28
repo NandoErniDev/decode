@@ -185,7 +185,7 @@ export const OPERATIONS: Operation[] = [
     category: 'encode',
     inverse: 'html-decode',
     description:
-      'Escapes the characters that carry meaning in HTML — & < > " ' — and writes other non-ASCII characters as numeric entities. The result is safe to place in markup and in text content.',
+      'Escapes the characters that carry meaning in HTML, such as ampersands and angle brackets, and writes other non-ASCII characters as numeric entities. The result is safe to place in markup and in text content.',
     example: '"<b>Hi</b>" → "&lt;b&gt;Hi&lt;/b&gt;"',
     sample: '<a href="https://naerdev.ch">Nando & Co.</a>',
     run(input) {
