@@ -1,0 +1,19 @@
+{
+  "name": "decode",
+  "private": true,
+  "version": "1.0.0",
+  "type": "module",
+  "description": "DECODE — encoding, decoding and data-inspection toolkit",
+  "scripts": {
+    "dev": "vite --host 0.0.0.0",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview --host 0.0.0.0",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "typescript": "^5.6.3",
+    "vite": "^6.0.7",
+    "vitest": "^3.2.4"
+  }
+}
