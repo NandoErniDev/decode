@@ -287,41 +287,32 @@ export function stripQuotes(text: string): string {
   return text;
 }
 
+const BACKSLASH = String.fromCharCode(92);
+
 export function jsonEscape(input: string): string {
   const text = stripQuotes(input);
+  const controlEscapes: Record<number, string> = {
+    8: 'b',
+    9: 't',
+    10: 'n',
+    12: 'f',
+    13: 'r',
+  };
   let out = '';
   for (const char of text) {
     const code = char.codePointAt(0) ?? 0;
-    switch (char) {
-      case '"':
-        out += '\\\\"';
-        break;
-      case '\\':
-        out += '\\\\\\\\';
-        break;
-      case '\\b':
-        out += '\\\\b';
-        break;
-      case '\\f':
-        out += '\\\\f';
-        break;
-      case '\\n':
-        out += '\\\\n';
-        break;
-      case '\\r':
-        out += '\\\\r';
-        break;
-      case '\\t':
-        out += '\\\\t';
-        break;
-      case '\\u2028':
-        out += '\\\\u2028';
-        break;
-      case '\\u2029':
-        out += '\\\\u2029';
-        break;
-      default:
-        out += code < 0x20 ? `\\\\u${code.toString(16).padStart(4, '0')}` : char;
+    if (char === BACKSLASH) {
+      out += BACKSLASH + BACKSLASH;
+    } else if (char === '"') {
+      out += BACKSLASH + '"';
+    } else if (controlEscapes[code]) {
+      out += BACKSLASH + controlEscapes[code];
+    } else if (code === 0x2028 || code === 0x2029) {
+      out += `${BACKSLASH}u${code.toString(16)}`;
+    } else if (code < 0x20) {
+      out += `${BACKSLASH}u${code.toString(16).padStart(4, '0')}`;
+    } else {
+      out += char;
     }
   }
   return out;
@@ -329,59 +320,49 @@ export function jsonEscape(input: string): string {
 
 export function jsonUnescape(input: string): string {
   const text = stripQuotes(input);
+  const simpleEscapes: Record<string, string> = {
+    '"': '"',
+    '/': '/',
+    b: String.fromCharCode(8),
+    f: String.fromCharCode(12),
+    n: String.fromCharCode(10),
+    r: String.fromCharCode(13),
+    t: String.fromCharCode(9),
+  };
+  simpleEscapes[BACKSLASH] = BACKSLASH;
+
   let out = '';
   for (let i = 0; i < text.length; i += 1) {
     const char = text[i];
-    if (char !== '\\\\') {
+    if (char !== BACKSLASH) {
       out += char;
       continue;
     }
     const next = text[i + 1];
     if (next === undefined) {
-      throw new DecodeError('The input ends with a lone backslash. A backslash must start an escape sequence such as \\\\n.');
+      throw new DecodeError(
+        'The input ends with a lone backslash. A backslash must start an escape sequence, such as the one for a new line.',
+      );
     }
     i += 1;
-    switch (next) {
-      case '"':
-        out += '"';
-        break;
-      case '\\\\':
-        out += '\\\\';
-        break;
-      case '/':
-        out += '/';
-        break;
-      case 'b':
-        out += '\\b';
-        break;
-      case 'f':
-        out += '\\f';
-        break;
-      case 'n':
-        out += '\\n';
-        break;
-      case 'r':
-        out += '\\r';
-        break;
-      case 't':
-        out += '\\t';
-        break;
-      case 'u': {
-        const hex = text.slice(i + 1, i + 5);
-        if (!/^[0-9a-fA-F]{4}$/.test(hex)) {
-          throw new DecodeError(
-            `Invalid Unicode escape at position ${i}: “${hex}” needs exactly four hex digits, for example 00e9.`,
-          );
-        }
-        out += String.fromCharCode(Number.parseInt(hex, 16));
-        i += 4;
-        break;
-      }
-      default:
-        throw new DecodeError(
-          `Unknown escape sequence “\\\\${next}” at position ${i - 1}. JSON supports the escapes for quote, backslash, slash, backspace, form feed, newline, carriage return, tab and any four-digit Unicode escape.`,
-        );
+    const simple = simpleEscapes[next];
+    if (simple !== undefined) {
+      out += simple;
+      continue;
     }
+    if (next !== 'u') {
+      throw new DecodeError(
+        `Unknown escape sequence starting with “${next}” at position ${i - 1}. JSON supports quote, backslash, slash, b, f, n, r, t and four-digit Unicode escapes.`,
+      );
+    }
+    const hex = text.slice(i + 1, i + 5);
+    if (!/^[0-9a-fA-F]{4}$/.test(hex)) {
+      throw new DecodeError(
+        `Invalid Unicode escape at position ${i}: “${hex}” needs exactly four hex digits, for example 00e9.`,
+      );
+    }
+    out += String.fromCharCode(Number.parseInt(hex, 16));
+    i += 4;
   }
   return out;
 }
