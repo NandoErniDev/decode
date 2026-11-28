@@ -52,10 +52,10 @@ export function base64ToBytes(raw: string): Uint8Array {
   let input = raw.trim();
   const dataUrl = /^data:[^,]*;base64,/i.exec(input);
   if (dataUrl) input = input.slice(dataUrl[0].length);
-  input = input.replace(/\\s+/g, '');
+  input = input.replace(/\s+/g, '');
   if (!input) return new Uint8Array(0);
 
-  const invalid = /[^A-Za-z0-9+/\\-_=]/.exec(input);
+  const invalid = /[^A-Za-z0-9+/\-_=]/.exec(input);
   if (invalid) {
     throw new DecodeError(
       `“${invalid[0]}” is not a Base64 character. Base64 uses A–Z, a–z, 0–9, “+”, “/” and “=” for padding.`,
@@ -129,7 +129,7 @@ const NAMED_ENTITIES: Record<string, string> = {
   gt: '>',
   quot: '"',
   apos: "'",
-  nbsp: '\\u00a0',
+  nbsp: '\u00a0',
   copy: '©',
   reg: '®',
   trade: '™',
@@ -230,7 +230,7 @@ export function textToHex(text: string): string {
 }
 
 export function hexToText(input: string): string {
-  const cleaned = input.replace(/0x/gi, ' ').replace(/[\\s,;:|\\-]/g, '');
+  const cleaned = input.replace(/0x/gi, ' ').replace(/[\s,;:|\-]/g, '');
   if (!cleaned) return '';
   const invalid = /[^0-9a-fA-F]/.exec(cleaned);
   if (invalid) {
@@ -255,7 +255,7 @@ export function textToBinary(text: string): string {
 }
 
 export function binaryToText(input: string): string {
-  const groups = input.trim().split(/[\\s,;:|\\-_]+/).filter(Boolean);
+  const groups = input.trim().split(/[\s,;:|\-_]+/).filter(Boolean);
   let bits = '';
   for (const group of groups) {
     const cleaned = group.replace(/^0b/i, '');
